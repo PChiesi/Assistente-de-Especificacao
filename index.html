@@ -1,0 +1,918 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Assistente de Especificação</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Semi+Condensed:wght@600;700&display=swap">
+<style>
+/* Layout: mesa de trabalho guiada — trilha de 4 fases no topo, uma pergunta por vez no centro, documento vivo ao lado */
+:root{
+  --paper:#F3F7F4; --surface:#FFFFFF; --tint:#E7F1E9; --line:#D3E0D7; --line-strong:#B9CDBF;
+  --ink:#13281C; --muted:#56695D;
+  --verde:#006729; --verde-hover:#00561F; --verde-uni:#65A518; --verde-soft:#DCEFD2;
+  --azul:#003960; --azul-claro:#00A3A8; --azul-soft:#DDF0F1;
+  --erro:#C4001A; --erro-soft:#FDE3E5; --aviso:#8F5A00; --aviso-soft:#FFF2D9;
+  --on-verde:#FFFFFF; --bar:#006729;
+  --f-display:"Barlow Semi Condensed","Barlow",Arial,sans-serif;
+  --f-body:"Barlow",Arial,sans-serif;
+  --shadow:0 1px 2px rgba(19,40,28,.06),0 8px 24px rgba(19,40,28,.07);
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --paper:#0D1812; --surface:#14231A; --tint:#1A2E22; --line:#26402F; --line-strong:#33543F;
+  --ink:#E6F0E9; --muted:#9DB4A5;
+  --verde:#4FA64F; --verde-hover:#62B862; --verde-uni:#8CC63F; --verde-soft:#1C3A23;
+  --azul:#8FC3E8; --azul-claro:#4FC6CA; --azul-soft:#12343A;
+  --erro:#FF7A85; --erro-soft:#3F1C21; --aviso:#F0B54F; --aviso-soft:#3A2D14;
+  --on-verde:#0D1812; --bar:#0B4A22; --shadow:0 1px 2px rgba(0,0,0,.3),0 8px 24px rgba(0,0,0,.25);
+  color-scheme:dark}}
+:root[data-theme="dark"]{
+  --paper:#0D1812; --surface:#14231A; --tint:#1A2E22; --line:#26402F; --line-strong:#33543F;
+  --ink:#E6F0E9; --muted:#9DB4A5;
+  --verde:#4FA64F; --verde-hover:#62B862; --verde-uni:#8CC63F; --verde-soft:#1C3A23;
+  --azul:#8FC3E8; --azul-claro:#4FC6CA; --azul-soft:#12343A;
+  --erro:#FF7A85; --erro-soft:#3F1C21; --aviso:#F0B54F; --aviso-soft:#3A2D14;
+  --on-verde:#0D1812; --bar:#0B4A22; --shadow:0 1px 2px rgba(0,0,0,.3),0 8px 24px rgba(0,0,0,.25);
+  color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.55 var(--f-body)}
+h1,h2,h3{font-family:var(--f-display);text-wrap:balance;margin:0;line-height:1.15}
+p{margin:0}
+button,input,textarea,select{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--azul-claro);outline-offset:2px}
+[hidden]{display:none!important}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+/* botões */
+.btn{display:inline-flex;align-items:center;gap:8px;border-radius:10px;border:1.5px solid var(--line-strong);background:var(--surface);padding:10px 16px;font-weight:600;font-size:.95rem;cursor:pointer;line-height:1.1}
+.btn:hover{border-color:var(--verde)}
+.btn.primary{background:var(--verde);border-color:var(--verde);color:var(--on-verde)}
+.btn.primary:hover{background:var(--verde-hover);border-color:var(--verde-hover)}
+.btn.quiet{border-color:transparent;background:transparent;color:var(--verde);padding-inline:10px}
+.btn.quiet:hover{background:var(--tint)}
+.btn.small{padding:7px 12px;font-size:.88rem;border-radius:8px}
+.btn:disabled{opacity:.5;cursor:default}
+.btn svg{width:18px;height:18px;flex:none}
+
+/* barra superior */
+.top{background:var(--surface);color:var(--ink);padding-inline:20px;border-top:5px solid var(--verde);border-bottom:1px solid var(--line)}
+.top-in{max-width:1440px;margin:0 auto;display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding-block:12px}
+.brand{display:flex;align-items:center;gap:12px;min-width:0}
+.mark{width:36px;height:36px;border-radius:9px;background:var(--verde);display:grid;place-items:center;flex:none}
+.mark svg{width:22px;height:22px}
+.brand b{font:700 1.15rem/1.1 var(--f-display);display:block}
+.brand span{font-size:.82rem;color:var(--muted)}
+.top .spacer{flex:1}
+.saved{font-size:.85rem;color:var(--muted);display:flex;align-items:center;gap:6px}
+.saved i{width:8px;height:8px;border-radius:50%;background:var(--verde-uni);display:inline-block}
+.top .btn.on{background:var(--tint);border-color:var(--verde);color:var(--verde)}
+
+/* trilha de fases */
+.track{background:var(--surface);border-bottom:1px solid var(--line);padding-inline:20px;position:sticky;top:env(safe-area-inset-top,0px);z-index:5}
+.track-in{max-width:1440px;margin:0 auto;overflow-x:auto;scrollbar-width:thin}
+.track-grid{display:flex;gap:18px;width:max-content;min-width:100%;padding-block:10px 12px}
+.phase{flex:1 0 auto;display:flex;flex-direction:column;gap:6px}
+.phase-name{font-weight:700;font-size:.82rem;color:var(--muted);display:flex;gap:8px;align-items:center;padding-inline:6px}
+.phase-name::after{content:"";flex:1;height:2px;border-radius:2px;background:var(--line)}
+.phase.cur .phase-name{color:var(--verde)}
+.phase.cur .phase-name::after{background:var(--verde-uni)}
+.pills{display:flex;gap:4px;justify-content:space-between}
+.pill{flex:none;display:flex;align-items:center;gap:7px;min-height:46px;padding:6px 10px 6px 7px;border-radius:10px;border:1.5px solid transparent;background:transparent;cursor:pointer;text-align:left;font-weight:600;font-size:.9rem;color:var(--muted)}
+.pill:hover{background:var(--tint);color:var(--ink)}
+.pill .nm{white-space:nowrap}
+.pill .st{width:24px;height:24px;flex:none;border-radius:50%;display:grid;place-items:center;font-size:.8rem;font-weight:700;background:var(--paper);border:1.5px solid var(--line-strong);color:var(--muted);font-variant-numeric:tabular-nums}
+.pill .st svg{width:14px;height:14px}
+.pill.part .st{border-color:var(--verde-uni);color:var(--verde);background:linear-gradient(90deg,var(--verde-soft) 50%,var(--paper) 50%)}
+.pill.done .st{background:var(--verde-uni);border-color:var(--verde-uni);color:#fff}
+.pill.cur{background:var(--tint);border-color:var(--verde);color:var(--ink)}
+.pill.cur .st{box-shadow:0 0 0 3px var(--verde-soft)}
+
+/* área principal */
+.main{max-width:1440px;margin:0 auto;padding-inline:20px;padding-block:28px 80px;display:grid;grid-template-columns:minmax(0,1fr) 460px;gap:28px;align-items:start}
+body.no-doc .main{grid-template-columns:minmax(0,1fr)}
+body.no-doc .doc-panel{display:none}
+.work{min-width:0;max-width:820px;width:100%;justify-self:center}
+
+/* pergunta */
+.q-step{font-size:.9rem;color:var(--muted);font-weight:600}
+.q-title{font-size:clamp(1.7rem,2.6vw,2.3rem);font-weight:700;margin-top:6px;color:var(--ink)}
+.q-why{color:var(--muted);margin-top:10px;max-width:62ch;font-size:1.02rem}
+.q-body{margin-top:26px;display:flex;flex-direction:column;gap:22px}
+
+.idea{border-radius:12px;background:var(--azul-soft);padding:0}
+.idea summary{cursor:pointer;list-style:none;padding:12px 16px;font-weight:600;color:var(--azul);display:flex;align-items:center;gap:8px}
+.idea summary::-webkit-details-marker{display:none}
+.idea summary svg{width:18px;height:18px}
+.idea[open] summary{padding-bottom:4px}
+.idea-in{padding:6px 16px 16px;display:grid;gap:10px;font-size:.95rem}
+.pair{display:grid;grid-template-columns:auto 1fr;gap:6px 12px;align-items:start}
+.pair .k{font-weight:700;font-size:.85rem;padding:2px 8px;border-radius:6px}
+.pair .k.no{background:var(--erro-soft);color:var(--erro)}
+.pair .k.yes{background:var(--verde-soft);color:var(--verde)}
+
+/* campos */
+.field{display:flex;flex-direction:column;gap:6px;min-width:0}
+.field label,.flabel{font-weight:600;font-size:.98rem}
+.field .help{font-size:.88rem;color:var(--muted)}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:18px}
+input[type=text],input[type=date],textarea,select{width:100%;background:var(--surface);border:1.5px solid var(--line-strong);border-radius:10px;padding:11px 13px;font-size:1rem;line-height:1.45}
+input[type=text]:hover,input[type=date]:hover,textarea:hover,select:hover{border-color:var(--muted)}
+input[type=text]:focus,input[type=date]:focus,textarea:focus,select:focus{border-color:var(--verde);outline:none;box-shadow:0 0 0 3px var(--verde-soft)}
+textarea{resize:vertical;min-height:84px}
+::placeholder{color:var(--muted);opacity:.75}
+.vague{display:flex;flex-wrap:wrap;gap:6px}
+.vague:empty{display:none}
+.vchip{font-size:.85rem;background:var(--aviso-soft);color:var(--aviso);border-radius:8px;padding:5px 10px}
+.vchip b{font-weight:700}
+
+/* listas de itens */
+.items{display:flex;flex-direction:column;gap:14px}
+.item{background:var(--surface);border:1.5px solid var(--line);border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:14px}
+.item-head{display:flex;align-items:center;gap:10px}
+.code{font-weight:700;font-size:.85rem;color:var(--on-verde);background:var(--verde);border-radius:7px;padding:4px 9px;font-variant-numeric:tabular-nums}
+.item-head .grow{flex:1}
+.icon-btn{width:34px;height:34px;border-radius:8px;border:0;background:transparent;color:var(--muted);display:grid;place-items:center;cursor:pointer}
+.icon-btn:hover{background:var(--tint);color:var(--ink)}
+.icon-btn.del:hover{background:var(--erro-soft);color:var(--erro)}
+.icon-btn svg{width:18px;height:18px}
+.empty{border:2px dashed var(--line-strong);border-radius:14px;padding:26px;text-align:center;color:var(--muted);display:flex;flex-direction:column;align-items:center;gap:12px}
+.add-row{display:flex;flex-wrap:wrap;gap:10px}
+
+/* passos do fluxo */
+.flow{display:flex;flex-direction:column;gap:10px;counter-reset:passo}
+.fstep{display:grid;grid-template-columns:40px minmax(0,1fr) auto;gap:10px;align-items:center}
+.fstep .n{width:34px;height:34px;border-radius:50%;background:var(--tint);color:var(--verde);font-weight:700;display:grid;place-items:center;font-variant-numeric:tabular-nums}
+.fstep .acts{display:flex}
+
+/* critério */
+.date-wrap{position:relative;display:flex;gap:8px;align-items:center}
+.date-wrap input[type=text]{font-variant-numeric:tabular-nums}
+.date-btn{flex:none;width:46px;height:46px;border-radius:10px;border:1.5px solid var(--line-strong);background:var(--surface);color:var(--verde);display:grid;place-items:center;cursor:pointer}
+.date-btn:hover{border-color:var(--verde);background:var(--tint)}
+.date-btn svg{width:22px;height:22px}
+.date-native{position:absolute;right:0;bottom:0;width:46px;height:46px;opacity:0;pointer-events:none;border:0;padding:0}
+.gherkin{display:grid;grid-template-columns:96px minmax(0,1fr);gap:10px 12px;align-items:start}
+.gk{font-weight:700;color:var(--verde);padding-top:11px}
+.gherkin textarea{min-height:52px}
+
+/* toggles */
+.toggle{display:flex;gap:14px;align-items:flex-start;background:var(--surface);border:1.5px solid var(--line);border-radius:12px;padding:14px 16px;cursor:pointer}
+.toggle input{width:20px;height:20px;margin:2px 0 0;accent-color:var(--verde);flex:none}
+.toggle b{display:block;font-weight:600}
+.toggle span{font-size:.9rem;color:var(--muted)}
+
+/* navegação inferior */
+.nav{display:flex;align-items:center;gap:12px;margin-top:34px;padding-top:20px;border-top:1px solid var(--line);flex-wrap:wrap}
+.nav .hint{color:var(--muted);font-size:.85rem;flex:1;text-align:center}
+kbd{font:600 .78rem/1 var(--f-body);border:1px solid var(--line-strong);border-bottom-width:2px;border-radius:5px;padding:2px 6px;background:var(--surface)}
+
+/* painel do documento */
+.doc-panel{position:sticky;top:calc(env(safe-area-inset-top,0px) + 102px);background:var(--surface);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);display:flex;flex-direction:column;max-height:calc(100vh - 126px);min-width:0}
+.doc-head{display:flex;align-items:center;gap:12px;padding:14px 16px;border-bottom:1px solid var(--line)}
+.doc-head h3{font-size:1.05rem;flex:1}
+.meter{display:flex;align-items:center;gap:8px;font-size:.85rem;color:var(--muted);font-variant-numeric:tabular-nums}
+.ring{--p:0;width:34px;height:34px;border-radius:50%;background:conic-gradient(var(--verde-uni) calc(var(--p)*1%),var(--line) 0);display:grid;place-items:center}
+.ring::after{content:"";width:24px;height:24px;border-radius:50%;background:var(--surface)}
+.doc{overflow:auto;padding:18px 20px 24px;font-size:.9rem}
+.doc h1{font-size:1.25rem;color:var(--verde);margin-bottom:8px}
+.doc h2{font-size:1rem;color:var(--verde);margin:18px 0 6px;padding-top:12px;border-top:2px solid var(--verde-soft)}
+.doc h3{font-size:.92rem;color:var(--azul);margin:10px 0 4px}
+.doc p{margin:4px 0}
+.doc ul,.doc ol{margin:4px 0;padding-left:20px}
+.doc table{border-collapse:collapse;width:100%;font-size:.82rem;margin:6px 0}
+.doc th,.doc td{border:1px solid var(--line);padding:4px 6px;text-align:left;vertical-align:top}
+.doc th{background:var(--verde);color:var(--on-verde)}
+.doc .empty-line{color:var(--muted);font-style:italic}
+.doc .gkb{background:var(--tint);border-left:4px solid var(--azul-claro);border-radius:4px;padding:8px 10px;white-space:pre-wrap;margin:6px 0}
+.doc .gkb b{color:var(--verde)}
+.doc .flash{animation:flash 1.2s ease-out}
+@keyframes flash{from{background:var(--verde-soft)}to{background:transparent}}
+.tblwrap{overflow-x:auto}
+
+/* boas-vindas */
+.welcome{max-width:1100px;margin:0 auto;padding-inline:20px;padding-block:56px 80px}
+.welcome h1{font-size:clamp(2.2rem,4.6vw,3.6rem);font-weight:700;max-width:16ch;color:var(--ink)}
+.welcome .lead{font-size:1.15rem;color:var(--muted);margin-top:14px;max-width:58ch}
+.paths{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:18px;margin-top:40px}
+.path{text-align:left;background:var(--surface);border:2px solid var(--line);border-radius:18px;padding:24px;cursor:pointer;display:flex;flex-direction:column;gap:12px;transition:border-color .15s,transform .15s}
+.path:hover{border-color:var(--verde);transform:translateY(-2px)}
+.path.main-path{border-color:var(--verde);box-shadow:0 0 0 3px var(--verde-soft)}
+.path.main-path .go{color:var(--verde)}
+.rec{align-self:flex-start;font-size:.8rem;font-weight:700;color:var(--verde);background:var(--verde-soft);border-radius:99px;padding:3px 10px}
+.path.main-path .pic{background:var(--verde);color:#fff}
+.path .pic{width:48px;height:48px;border-radius:12px;background:var(--tint);color:var(--verde);display:grid;place-items:center}
+.path .pic svg{width:26px;height:26px}
+.path h2{font-size:1.35rem}
+.path p{color:var(--muted);font-size:.98rem}
+.path .go{margin-top:auto;font-weight:700;padding-top:6px}
+.resume{margin-top:28px;display:flex;align-items:center;gap:14px;flex-wrap:wrap;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px 18px}
+.resume p{flex:1;min-width:200px}
+.how{margin-top:48px;display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:18px 28px;color:var(--muted);font-size:.95rem}
+.how b{display:block;color:var(--ink);font-size:1rem;margin-bottom:2px}
+
+/* Copilot */
+.cp{max-width:900px;margin:0 auto;padding-inline:20px;padding-block:36px 80px}
+.cp-steps{margin-top:30px;display:flex;flex-direction:column;gap:0}
+.cp-step{display:grid;grid-template-columns:52px minmax(0,1fr);gap:18px;position:relative;padding-bottom:30px}
+.cp-step:not(:last-child)::before{content:"";position:absolute;left:25px;top:52px;bottom:0;width:2px;background:var(--line)}
+.cp-num{width:52px;height:52px;border-radius:50%;background:var(--tint);color:var(--verde);font:700 1.3rem/1 var(--f-display);display:grid;place-items:center}
+.cp-step.done .cp-num{background:var(--verde-uni);color:#fff}
+.cp-step h2{font-size:1.3rem;margin-top:12px}
+.cp-step .q-why{margin-top:6px}
+.cp-step .box{margin-top:14px;display:flex;flex-direction:column;gap:10px}
+.cp-step textarea{min-height:150px}
+.msg{font-size:.92rem;border-radius:10px;padding:10px 14px}
+.msg:empty{display:none}
+.msg.ok{background:var(--verde-soft);color:var(--verde)}
+.msg.bad{background:var(--erro-soft);color:var(--erro)}
+.msg.warn{background:var(--aviso-soft);color:var(--aviso)}
+
+/* revisão */
+.score{display:flex;align-items:center;gap:22px;flex-wrap:wrap;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:20px}
+.big-ring{--p:0;width:120px;height:120px;border-radius:50%;background:conic-gradient(var(--verde-uni) calc(var(--p)*1%),var(--line) 0);display:grid;place-items:center;flex:none}
+.big-ring span{width:94px;height:94px;border-radius:50%;background:var(--surface);display:grid;place-items:center;font:700 1.9rem/1 var(--f-display);font-variant-numeric:tabular-nums}
+.score h2{font-size:1.4rem}
+.score p{color:var(--muted);margin-top:4px}
+.checks{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.checks li{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:12px;align-items:center;padding:10px 14px;border-radius:12px;background:var(--surface);border:1px solid var(--line)}
+.checks .st{width:26px;height:26px;border-radius:50%;display:grid;place-items:center}
+.checks .st svg{width:16px;height:16px}
+.li-ok .st{background:var(--verde-soft);color:var(--verde)}
+.li-warn .st{background:var(--aviso-soft);color:var(--aviso)}
+.li-bad .st{background:var(--erro-soft);color:var(--erro)}
+.exports{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:14px}
+.export{background:var(--surface);border:1.5px solid var(--line);border-radius:14px;padding:18px;display:flex;flex-direction:column;gap:8px;text-align:left;cursor:pointer}
+.export:hover{border-color:var(--verde)}
+.export b{font-size:1.05rem}
+.export span{color:var(--muted);font-size:.9rem}
+.export.primary{border-color:var(--verde);box-shadow:0 0 0 3px var(--verde-soft)}
+.export.primary b{color:var(--verde)}
+
+
+/* confirmação inline e toast */
+.confirm{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:var(--aviso-soft);color:var(--aviso);border-radius:10px;padding:10px 14px;font-weight:600}
+.toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--paper);padding:12px 18px;border-radius:12px;font-weight:600;z-index:20;box-shadow:var(--shadow);max-width:calc(100vw - 32px)}
+
+@media (max-width:1180px){
+  .main{grid-template-columns:minmax(0,1fr)}
+  .doc-panel{position:fixed;inset:auto 12px 12px 12px;top:96px;z-index:15;max-height:none;display:none}
+  body.doc-open .doc-panel{display:flex}
+  body.no-doc .doc-panel{display:none}
+}
+@media (max-width:720px){
+  .brand span,.saved{display:none}
+  .gherkin{grid-template-columns:minmax(0,1fr)}
+  .gk{padding-top:0}
+  .nav .hint{display:none}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+
+</head>
+<body>
+<header class="top">
+  <div class="top-in">
+    <div class="brand">
+      <div class="mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5"/><path d="M10 13l2 2 4-4"/></svg></div>
+      <div><b>Assistente de Especificação</b></div>
+    </div>
+    <div class="spacer"></div>
+    <span class="saved" id="saved" hidden><i></i><span id="saved-txt">Salvo neste computador</span></span>
+    <button class="btn small" id="go-home">Início</button>
+    <button class="btn small" id="go-copilot">Usar Copilot</button>
+    <button class="btn small" id="toggle-doc" aria-pressed="true">Documento</button>
+  </div>
+</header>
+
+<nav class="track" id="track" aria-label="Etapas" hidden><div class="track-in" id="track-in"></div></nav>
+
+<div id="view"></div>
+<div class="toast" id="toast" role="status" hidden></div>
+
+<script>
+const AMBIG = ["rápido","rápida","fácil","intuitivo","intuitiva","adequado","adequada","amigável","flexível","etc","entre outros","e/ou","talvez","se possível","geralmente","normalmente","alguns","algumas","vários","várias","melhorar","otimizar","quando necessário","conforme necessário","de forma simples","eficiente","robusto","o mais breve","em breve","aproximadamente"];
+
+const EMPTY = () => ({
+  meta:{titulo:"",sistema:"",modulo:"",autor:"",versao:"1.0",data:new Date().toISOString().slice(0,10)},
+  contexto:{problema:"",objetivo:"",beneficio:"",usuarios:""},
+  atores:[], regras:[],
+  fluxo:{gatilho:"",pre:"",principal:"",pos:""},
+  alternativos:[], campos:[], criterios:[], integracoes:[],
+  nfr:{lgpd:false,lgpdDetalhe:"",auditoria:false,perfis:false,desempenho:"",outros:""},
+  fora:[], duvidas:[]
+});
+
+const EXAMPLE = () => ({
+  meta:{titulo:"Cancelamento de apólice a pedido do segurado",sistema:"Portal do Corretor",modulo:"Emissão / Endossos",autor:"Pedro",versao:"1.0",data:new Date().toISOString().slice(0,10)},
+  contexto:{
+    problema:"Hoje o corretor envia o pedido de cancelamento por e-mail à operação, que calcula a devolução em planilha. O processo leva em média 5 dias úteis e gera erros de cálculo.",
+    objetivo:"Permitir que o corretor solicite o cancelamento da apólice no portal, com cálculo automático do prêmio a devolver e envio da solicitação para aprovação da operação.",
+    beneficio:"Reduzir o prazo de cancelamento para até 1 dia útil e eliminar o cálculo manual.",
+    usuarios:"Corretores com apólices ativas na carteira e analistas da operação de emissão."
+  },
+  atores:[
+    {nome:"Corretor",permissao:"Solicita cancelamento apenas de apólices da própria carteira."},
+    {nome:"Analista de emissão",permissao:"Aprova ou recusa solicitações; pode editar o motivo."},
+    {nome:"Sistema financeiro",permissao:"Recebe o valor de devolução aprovado para pagamento."}
+  ],
+  regras:[
+    {texto:"Só é possível solicitar cancelamento de apólice com status \"Ativa\"."},
+    {texto:"O prêmio a devolver é calculado pro rata die: prêmio líquido × (dias restantes de vigência ÷ total de dias de vigência)."},
+    {texto:"Se houver sinistro aberto na apólice, a solicitação é bloqueada com a mensagem \"Apólice possui sinistro em aberto\"."},
+    {texto:"A data de cancelamento não pode ser anterior à data da solicitação."},
+    {texto:"Após aprovação, o status da apólice muda para \"Cancelada\" e é gerado endosso de cancelamento."}
+  ],
+  fluxo:{
+    gatilho:"Corretor clica em \"Solicitar cancelamento\" na tela de detalhe da apólice.",
+    pre:"Corretor autenticado; apólice ativa na carteira dele.",
+    principal:"Sistema exibe formulário com data de cancelamento e motivo\nCorretor informa data e motivo e clica em \"Calcular\"\nSistema calcula e exibe o prêmio a devolver (RN-02)\nCorretor confirma a solicitação\nSistema grava a solicitação com status \"Aguardando aprovação\" e notifica a operação\nAnalista aprova a solicitação\nSistema gera o endosso de cancelamento e envia o valor ao financeiro (RN-05)",
+    pos:"Apólice com status \"Cancelada\", endosso gerado e valor de devolução registrado no financeiro."
+  },
+  alternativos:[
+    {nome:"Sinistro em aberto",condicao:"Apólice possui sinistro com status diferente de \"Encerrado\"",passos:"Sistema bloqueia o botão \"Calcular\" e exibe a mensagem da RN-03."},
+    {nome:"Analista recusa",condicao:"Analista clica em \"Recusar\"",passos:"Sistema exige justificativa, muda a solicitação para \"Recusada\" e notifica o corretor por e-mail."}
+  ],
+  campos:[
+    {nome:"Data de cancelamento",tipo:"Data",obrigatorio:"Sim",tamanho:"dd/mm/aaaa",validacao:">= data da solicitação e <= fim de vigência (RN-04)"},
+    {nome:"Motivo",tipo:"Lista",obrigatorio:"Sim",tamanho:"",validacao:"Venda do bem; Troca de seguradora; Pedido do segurado; Outros"},
+    {nome:"Observação",tipo:"Texto",obrigatorio:"Não",tamanho:"500",validacao:"Obrigatório quando Motivo = Outros"},
+    {nome:"Prêmio a devolver",tipo:"Moeda",obrigatorio:"Sim",tamanho:"15,2",validacao:"Somente leitura; calculado pela RN-02"}
+  ],
+  criterios:[
+    {titulo:"Cálculo pro rata",dado:"uma apólice ativa com prêmio líquido de R$ 3.650,00 e vigência de 365 dias, com 100 dias restantes",quando:"o corretor informa a data de cancelamento e clica em \"Calcular\"",entao:"o sistema exibe prêmio a devolver de R$ 1.000,00",regras:"RN-01, RN-02"},
+    {titulo:"Bloqueio por sinistro",dado:"uma apólice ativa com sinistro em aberto",quando:"o corretor acessa \"Solicitar cancelamento\"",entao:"o botão \"Calcular\" fica desabilitado e a mensagem \"Apólice possui sinistro em aberto\" é exibida",regras:"RN-03"},
+    {titulo:"Data retroativa",dado:"a solicitação feita em 10/10/2026",quando:"o corretor informa 05/10/2026 como data de cancelamento",entao:"o sistema exibe \"A data não pode ser anterior à solicitação\" e não calcula",regras:"RN-04"}
+  ],
+  integracoes:[
+    {sistema:"Financeiro (contas a pagar)",direcao:"Saída",descricao:"Envia número da apólice, valor de devolução e dados bancários do segurado após aprovação."}
+  ],
+  nfr:{lgpd:true,lgpdDetalhe:"Dados bancários do segurado exibidos mascarados; acesso registrado em log.",auditoria:true,perfis:true,desempenho:"Cálculo retorna em até 2 segundos.",outros:""},
+  fora:[{texto:"Cancelamento por inadimplência (fluxo automático separado)."},{texto:"Cancelamento de apólices coletivas."}],
+  duvidas:[{pergunta:"O cálculo pro rata vale para todos os ramos ou alguns usam tabela de prazo curto?",responsavel:"Área técnica de produtos"}]
+});
+
+
+const LISTS = {
+  atores:{label:"Ator",add:"Adicionar ator",fields:[{k:"nome",l:"Quem é",p:"Ex.: Corretor"},{k:"permissao",l:"O que pode e não pode fazer",p:"Ex.: Só vê apólices da própria carteira",ta:1}]},
+  regras:{label:"RN",id:"RN",add:"Adicionar regra",fields:[{k:"texto",l:"Regra",p:"Ex.: Se o valor da IS for maior que R$ 5.000.000,00, a cotação vai para análise manual.",ta:1,full:1}]},
+  alternativos:{label:"FA",id:"FA",add:"Adicionar fluxo alternativo",fields:[{k:"nome",l:"Nome",p:"Ex.: Cliente sem CPF válido"},{k:"condicao",l:"Quando acontece",p:"Condição que desvia do fluxo principal"},{k:"passos",l:"O que o sistema faz",p:"Mensagem exibida, para onde volta, o que grava",ta:1,full:1}]},
+  campos:{label:"Campo",add:"Adicionar campo",fields:[{k:"nome",l:"Nome do campo",p:"Ex.: CNPJ do segurado"},{k:"tipo",l:"Tipo",sel:["","Texto","Número","Moeda","Data","Lista","Sim/Não","CPF/CNPJ","E-mail","Arquivo"]},{k:"obrigatorio",l:"Obrigatório",sel:["","Sim","Não","Condicional"]},{k:"tamanho",l:"Tamanho / formato",p:"Ex.: 14 dígitos, 15,2"},{k:"validacao",l:"Validação, valores ou origem",p:"Ex.: Valida dígito verificador; lista vem da tabela X",full:1}]},
+  criterios:{label:"CA",id:"CA",add:"Adicionar critério",fields:[{k:"titulo",l:"Título",p:"Ex.: Cálculo com desconto"},{k:"regras",l:"Regras cobertas",p:"Ex.: RN-01, RN-03"},{k:"dado",l:"Dado (contexto)",p:"uma cotação de RCTR-C com IS de R$ 1.000.000,00",ta:1,full:1},{k:"quando",l:"Quando (ação)",p:"o corretor clica em \"Calcular\"",ta:1,full:1},{k:"entao",l:"Então (resultado verificável)",p:"o prêmio exibido é R$ 2.350,00",ta:1,full:1}]},
+  integracoes:{label:"Integração",add:"Adicionar integração",fields:[{k:"sistema",l:"Sistema",p:"Ex.: API da seguradora, SUSEP, financeiro"},{k:"direcao",l:"Direção",sel:["","Entrada","Saída","Entrada e saída"]},{k:"descricao",l:"Dados trocados e quando",p:"Quais campos, em que momento, o que fazer se falhar",ta:1,full:1}]},
+  fora:{label:"Fora",add:"Adicionar item fora do escopo",fields:[{k:"texto",l:"Não faz parte desta entrega",p:"Ex.: Emissão de boleto",full:1}]},
+  duvidas:{label:"Dúvida",add:"Adicionar dúvida",fields:[{k:"pergunta",l:"Pergunta em aberto",p:"O que ainda não está decidido",ta:1},{k:"responsavel",l:"Quem responde",p:"Área ou pessoa"},{k:"resposta",l:"Resposta",p:"Quando tiver a resposta, escreva aqui. A dúvida passa a contar como decidida.",ta:1}]}
+};
+
+
+function findAmbig(txt){
+  const t=" "+String(txt||"").toLowerCase()+" ";
+  return AMBIG.filter(w=>new RegExp("(^|[^a-zà-ú])"+w.replace(/[.*+?^${}()|[\]\\\/]/g,"\\$&")+"([^a-zà-ú]|$)").test(t));
+}
+function checks(){
+  const f=v=>String(v||"").trim().length>0;const out=[];
+  const add=(lvl,msg,go)=>out.push({lvl,msg,go});
+  f(S.meta.titulo)?add("ok","Título definido"):add("bad","Falta o título da funcionalidade",0);
+  f(S.contexto.problema)&&f(S.contexto.objetivo)?add("ok","Contexto e objetivo descritos"):add("bad","Descreva o problema atual e o objetivo",1);
+  f(S.contexto.beneficio)?add("ok","Critério de sucesso informado"):add("warn","Sem forma de medir o sucesso",1);
+  S.atores.length?add("ok",`${S.atores.length} ator(es) com permissões`):add("bad","Nenhum ator definido",2);
+  S.regras.length?add("ok",`${S.regras.length} regra(s) de negócio numeradas`):add("bad","Nenhuma regra de negócio",3);
+  f(S.fluxo.principal)?add("ok","Fluxo principal descrito"):add("bad","Fluxo principal vazio",4);
+  S.alternativos.length?add("ok",`${S.alternativos.length} fluxo(s) alternativo(s)`):add("warn","Sem fluxos alternativos: a IA vai inventar o tratamento de erros",5);
+  const semTipo=S.campos.filter(c=>!c.tipo||!c.obrigatorio).length;
+  S.campos.length?(semTipo?add("warn",`${semTipo} campo(s) sem tipo ou obrigatoriedade`,6):add("ok",`${S.campos.length} campo(s) tipados`)):add("warn","Nenhum campo listado (ok se não houver tela)",6);
+  if(!S.criterios.length)add("bad","Nenhum critério de aceite",7);
+  else{
+    const inc=S.criterios.filter(c=>!f(c.dado)||!f(c.quando)||!f(c.entao)).length;
+    inc?add("bad",`${inc} critério(s) sem Dado, Quando ou Então`,7):add("ok",`${S.criterios.length} critério(s) em Dado/Quando/Então`);
+  }
+  const cov=new Set();S.criterios.forEach(c=>(String(c.regras||"").match(/RN-?\s*\d+/gi)||[]).forEach(m=>cov.add(+m.replace(/\D/g,""))));
+  const sem=S.regras.map((_,i)=>i+1).filter(n=>!cov.has(n));
+  if(S.regras.length)sem.length?add("warn",`Regras sem critério de aceite: ${sem.map(n=>"RN-"+pad(n)).join(", ")}`,7):add("ok","Todas as regras cobertas por critérios");
+  const texts=[];
+  const walk=(o,where)=>{if(typeof o==="string"){const a=findAmbig(o);if(a.length)texts.push([where,a])}else if(Array.isArray(o))o.forEach((x,i)=>walk(x,where));else if(o&&typeof o==="object")Object.values(o).forEach(x=>walk(x,where))};
+  [["contexto",1],["regras",3],["fluxo",4],["alternativos",5],["campos",6],["criterios",7],["nfr",8]].forEach(([k,i])=>walk(S[k],i));
+  const words=[...new Set(texts.flatMap(t=>t[1]))];
+  words.length?add("warn",`Termos vagos encontrados: ${words.join(", ")}`,texts[0][0]):add("ok","Sem termos vagos");
+  const abertas=S.duvidas.filter(d=>f(d.pergunta)&&!f(d.resposta)).length;
+  abertas?add("warn",`${abertas} dúvida(s) em aberto: vão aparecer como bloqueio para o time`,9):add("ok","Sem dúvidas em aberto");
+  return out;
+}
+function score(){const c=checks();const pts=c.reduce((a,x)=>a+(x.lvl==="ok"?1:x.lvl==="warn"?.5:0),0);return Math.round(pts/c.length*100)}
+
+
+function md(){
+  const f=v=>String(v||"").trim();const L=[];const m=S.meta;
+  L.push(`# ${f(m.titulo)||"[Título da funcionalidade]"}`,"");
+  L.push(`| Sistema | Módulo | Versão | Autor | Data |`,`|---|---|---|---|---|`,`| ${f(m.sistema)||"-"} | ${f(m.modulo)||"-"} | ${f(m.versao)||"-"} | ${f(m.autor)||"-"} | ${brDate(m.data)||"-"} |`,"");
+  L.push("## 1. Contexto","",`**Situação atual:** ${f(S.contexto.problema)||"-"}`,"",`**Objetivo:** ${f(S.contexto.objetivo)||"-"}`,"",`**Critério de sucesso:** ${f(S.contexto.beneficio)||"-"}`,"",`**Usuários:** ${f(S.contexto.usuarios)||"-"}`,"");
+  L.push("## 2. Atores e permissões","");S.atores.length?S.atores.forEach(a=>L.push(`- **${f(a.nome)||"-"}**: ${f(a.permissao)||"-"}`)):L.push("_Não definido._");L.push("");
+  L.push("## 3. Regras de negócio","");S.regras.length?S.regras.forEach((r,i)=>L.push(`- **RN-${pad(i+1)}**: ${f(r.texto)}`)):L.push("_Não definido._");L.push("");
+  L.push("## 4. Fluxo principal","",`**Gatilho:** ${f(S.fluxo.gatilho)||"-"}`,"",`**Pré-condições:** ${f(S.fluxo.pre)||"-"}`,"");
+  const ps=f(S.fluxo.principal).split("\n").map(x=>x.trim()).filter(Boolean);ps.length?ps.forEach((p,i)=>L.push(`${i+1}. ${p}`)):L.push("_Não definido._");
+  L.push("",`**Pós-condições:** ${f(S.fluxo.pos)||"-"}`,"");
+  L.push("## 5. Fluxos alternativos e de exceção","");S.alternativos.length?S.alternativos.forEach((a,i)=>{L.push(`### FA-${pad(i+1)} — ${f(a.nome)||"-"}`,`- **Quando:** ${f(a.condicao)||"-"}`,`- **Comportamento:** ${f(a.passos)||"-"}`,"")}):L.push("_Nenhum definido._","");
+  L.push("## 6. Campos e dados","");
+  if(S.campos.length){L.push("| Campo | Tipo | Obrigatório | Tamanho/Formato | Validação / Origem |","|---|---|---|---|---|");S.campos.forEach(c=>L.push(`| ${f(c.nome)} | ${f(c.tipo)||"?"} | ${f(c.obrigatorio)||"?"} | ${f(c.tamanho)||"-"} | ${f(c.validacao).replace(/\|/g,"/")||"-"} |`))}else L.push("_Não se aplica._");L.push("");
+  L.push("## 7. Critérios de aceite","");S.criterios.length?S.criterios.forEach((c,i)=>{L.push(`### CA-${pad(i+1)} — ${f(c.titulo)||"-"}${f(c.regras)?` _(cobre ${f(c.regras)})_`:""}`,"```gherkin",`Dado ${f(c.dado)}`,`Quando ${f(c.quando)}`,`Então ${f(c.entao)}`,"```","")}):L.push("_Não definido._","");
+  L.push("## 8. Requisitos não funcionais","");const n=S.nfr;
+  L.push(`- **LGPD:** ${n.lgpd?"Sim — "+(f(n.lgpdDetalhe)||"detalhar"):"Não trata dados pessoais"}`,`- **Auditoria:** ${n.auditoria?"Registrar usuário, data/hora e valores antes/depois":"Não exigida"}`,`- **Perfis de acesso:** ${n.perfis?"Aplicar conforme seção 2":"Não exigido"}`);
+  if(f(n.desempenho))L.push(`- **Desempenho:** ${f(n.desempenho)}`);if(f(n.outros))L.push(`- **Outros:** ${f(n.outros)}`);L.push("");
+  L.push("## 9. Integrações","");S.integracoes.length?S.integracoes.forEach(x=>L.push(`- **${f(x.sistema)}** (${f(x.direcao)||"?"}): ${f(x.descricao)}`)):L.push("_Nenhuma._");L.push("");
+  L.push("## 10. Fora do escopo","");S.fora.length?S.fora.forEach(x=>L.push(`- ${f(x.texto)}`)):L.push("_Não informado._");L.push("");
+  L.push("## 11. Dúvidas","");S.duvidas.length?S.duvidas.forEach((d,i)=>L.push(`- **D-${pad(i+1)}**: ${f(d.pergunta)}${f(d.responsavel)?` — _Responsável: ${f(d.responsavel)}_`:""}${f(d.resposta)?` — **Resposta:** ${f(d.resposta)}`:" — _Em aberto (bloqueio)_"}`)):L.push("_Nenhuma._");
+  return L.join("\n");
+}
+function agentPrompt(){
+  return `Você é um agente de desenvolvimento. Implemente a funcionalidade descrita na especificação abaixo.
+
+Instruções:
+1. Siga as regras de negócio (RN) exatamente como escritas. Não crie regras que não estejam na spec.
+2. Cada critério de aceite (CA) deve virar pelo menos um teste automatizado, com o mesmo código no nome do teste.
+3. Trate todos os fluxos alternativos (FA) listados. Para situações não descritas, não suponha: liste a pergunta no final.
+4. Respeite a seção "Fora do escopo": não implemente nada dela.
+5. Na seção "Dúvidas", as que têm resposta valem como regra decidida: implemente conforme a resposta. As marcadas como "Em aberto", deixe isoladas e sinalizadas com TODO citando o código da dúvida (D-xx).
+6. Ao terminar, entregue: resumo do que foi implementado, lista de testes criados por CA e perguntas pendentes.
+
+---
+
+${md()}`;
+}
+
+/* Mini-renderer do markdown para a prévia */
+function mdToHtml(src,exp){
+  const lines=src.split("\n");let h="",inList=null,inCode=false,tbl=[];
+  const inline=s=>esc(s).replace(/\*\*(.+?)\*\*/g,"<strong>$1</strong>").replace(/_(.+?)_/g,"<em>$1</em>").replace(/`(.+?)`/g,"<code>$1</code>");
+  const flush=()=>{if(inList){h+=`</${inList}>`;inList=null}if(tbl.length){const rows=tbl.filter(r=>!/^\|\s*-/.test(r)).map(r=>r.slice(1,-1).split("|").map(c=>c.trim()));h+=`<div class="tblwrap"><table><tr>${rows[0].map(c=>`<th>${inline(c)}</th>`).join("")}</tr>${rows.slice(1).map(r=>`<tr>${r.map(c=>`<td>${inline(c)}</td>`).join("")}</tr>`).join("")}</table></div>`;tbl=[]}};
+  for(const l of lines){
+    if(l.startsWith("```")){flush();inCode=!inCode;h+=inCode?`<div class="${exp?"gk":"gkb"}">`:"</div>";continue}
+    if(inCode){const kw=l.match(/^(Dado|Quando|Então)\s(.*)/);h+=kw?`<b>${kw[1]}</b> ${esc(kw[2])}\n`:esc(l)+"\n";continue}
+    if(l.startsWith("|")){if(inList){h+=`</${inList}>`;inList=null}tbl.push(l);continue}
+    if(tbl.length)flush();
+    let m;
+    if(m=l.match(/^(#{1,3}) (.*)/)){flush();h+=`<h${m[1].length}>${inline(m[2])}</h${m[1].length}>`}
+    else if(m=l.match(/^- (.*)/)){if(inList!=="ul"){flush();h+="<ul>";inList="ul"}h+=`<li>${inline(m[1])}</li>`}
+    else if(m=l.match(/^\d+\. (.*)/)){if(inList!=="ol"){flush();h+="<ol>";inList="ol"}h+=`<li>${inline(m[1])}</li>`}
+    else if(l.trim()===""){flush()}
+    else{flush();h+=l.startsWith("_")&&l.endsWith("_")?`<p class="empty-line">${esc(l.slice(1,-1))}</p>`:`<p>${inline(l)}</p>`}
+  }
+  flush();return h;
+}
+
+
+function specHtml(){
+  const t=esc(S.meta.titulo||"Especificação");
+  return `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${t}</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Semi+Condensed:wght@600;700&family=JetBrains+Mono&display=swap">
+<style>
+:root{--verde:#006729;--verde-uni:#65A518;--vermelho:#E60018;--azul:#003960;--azul-claro:#00A3A8;--ink:#10261A;--muted:#55685C;--line:#CFDDD3;--soft:#F2F6F3}
+*{box-sizing:border-box}body{margin:0;background:#fff;color:var(--ink);font:15px/1.55 "Barlow",Arial,sans-serif}
+.band{background:var(--verde);color:#fff;padding:28px 40px 22px;border-bottom:6px solid var(--verde-uni)}
+.band .grp{font:700 12px/1 "Barlow Semi Condensed",Arial,sans-serif;letter-spacing:.16em;text-transform:uppercase;color:var(--verde-uni)}
+.band .kind{margin-top:10px;font-size:12px;letter-spacing:.08em;text-transform:uppercase;opacity:.85}
+main{max-width:900px;margin:0 auto;padding:28px 40px 60px}
+h1,h2,h3{font-family:"Barlow Semi Condensed","Barlow",Arial,sans-serif}
+.band h1{margin:6px 0 0;font-size:28px;color:#fff}
+main>h1{display:none}
+h2{color:var(--verde);font-size:19px;margin:30px 0 8px;padding-top:12px;border-top:2px solid var(--verde)}
+h3{color:var(--azul);font-size:15px;margin:16px 0 4px}
+table{border-collapse:collapse;width:100%;margin:8px 0;font-size:14px}th,td{border:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
+th{background:var(--verde);color:#fff;font-weight:600}tr:nth-child(even) td{background:var(--soft)}
+ul,ol{padding-left:22px}li{margin:3px 0}strong{color:var(--azul)}
+.gk{font-family:"JetBrains Mono",Consolas,monospace;font-size:13px;background:var(--soft);border-left:4px solid var(--azul-claro);padding:10px 14px;white-space:pre-wrap;margin:6px 0}
+.gk b{color:var(--verde)}em{color:var(--muted)}
+.empty-line{color:var(--muted);font-style:italic}
+footer{margin-top:40px;padding-top:12px;border-top:1px solid var(--line);color:var(--muted);font-size:12px}
+@page{size:A4;margin:14mm 12mm 16mm}
+@media print{*{-webkit-print-color-adjust:exact;print-color-adjust:exact}body{font-size:10.5pt}.band{padding:16px 22px 14px}main{max-width:none;padding:14px 4px 0}h2{break-after:avoid;margin-top:20px}h3{break-after:avoid}.gk,tr,li,table{break-inside:avoid}footer{margin-top:24px}}
+</style></head><body>
+<div class="band"><div class="kind">Especificação funcional · AI Driven</div><h1>${t}</h1></div>
+<main>${mdToHtml(md(),true)}<footer>Documento gerado pelo Assistente de Especificação em ${esc(brDate(S.meta.data)||brDate(todayISO()))}</footer></main></body></html>`;
+}
+
+
+const TIPOS="Texto, Número, Moeda, Data, Lista, Sim/Não, CPF/CNPJ, E-mail, Arquivo";
+function transformPrompt(raw){
+  const hoje=new Date().toISOString().slice(0,10);
+  return `Você é analista de requisitos em uma corretora de seguros brasileira. Transforme a descrição abaixo, escrita em linguagem de produto, em uma especificação estruturada para um time que usa agentes de IA para gerar código.
+
+Responda APENAS com um único bloco de código JSON, sem explicações antes ou depois, usando exatamente esta estrutura e estas chaves:
+
+${JSON.stringify(EMPTY(),null,1).replace(/"data": "[^"]*"/,'"data": "'+hoje+'"')}
+
+Formato de cada lista:
+- atores: [{"nome":"","permissao":""}]
+- regras: [{"texto":""}]  (uma regra por item, testável, sem numerar o texto; o sistema numera como RN-01, RN-02...)
+- alternativos: [{"nome":"","condicao":"","passos":""}]
+- campos: [{"nome":"","tipo":"","obrigatorio":"","tamanho":"","validacao":""}]  (tipo: ${TIPOS}; obrigatorio: Sim, Não ou Condicional)
+- criterios: [{"titulo":"","dado":"","quando":"","entao":"","regras":"RN-01, RN-02"}]  (não escreva as palavras Dado/Quando/Então dentro dos campos)
+- integracoes: [{"sistema":"","direcao":"","descricao":""}]  (direcao: Entrada, Saída ou Entrada e saída)
+- fora: [{"texto":""}]
+- duvidas: [{"pergunta":"","responsavel":""}]
+
+Regras de preenchimento:
+- "fluxo.principal": passos separados por \\n, alternando usuário e sistema; cite regras como RN-01.
+- Use valores, prazos e mensagens exatas somente quando a descrição trouxer. NÃO invente regras, números ou prazos.
+- Tudo o que faltar para implementar sem suposições vai em "duvidas", como pergunta objetiva.
+- nfr.lgpd, nfr.auditoria e nfr.perfis são true ou false.
+- Textos em português do Brasil.
+
+Descrição:
+"""
+${raw}
+"""`;
+}
+function reviewPrompt(){
+  return `Revise a especificação abaixo como se você fosse o agente de IA que vai implementá-la. Responda em português, com listas curtas e sem introdução:
+1. Ambiguidades que forçariam você a supor algo (cite a RN, CA ou seção).
+2. Regras conflitantes ou incompletas.
+3. Cenários de erro ou de borda sem fluxo alternativo ou critério de aceite.
+4. Texto corrigido para os 3 pontos mais importantes.
+
+${md()}`;
+}
+function extractJson(txt){
+  let s=String(txt||"").replace(/[“”]/g,'"').replace(/[‘’]/g,"'");
+  const fence=s.match(/```(?:json)?\s*([\s\S]*?)```/i);if(fence)s=fence[1];
+  const a=s.indexOf("{"),b=s.lastIndexOf("}");if(a<0||b<=a)throw new Error("sem-json");
+  s=s.slice(a,b+1).replace(/,\s*([}\]])/g,"$1");
+  return JSON.parse(s);
+}
+function normalize(data){
+  const base=EMPTY();
+  for(const k in base){
+    const v=data?.[k];if(v==null)continue;
+    if(Array.isArray(base[k])){if(Array.isArray(v))base[k]=v.filter(x=>x&&typeof x==="object").map(x=>{const o={};(LISTS[k]?.fields||[]).forEach(f=>o[f.k]=x[f.k]!=null?String(x[f.k]):"");return o})}
+    else if(typeof base[k]==="object"&&typeof v==="object"){for(const kk in base[k]){if(v[kk]!=null)base[k][kk]=typeof base[k][kk]==="boolean"?(v[kk]===true||v[kk]==="true"||v[kk]==="Sim"):String(v[kk])}}
+  }
+  if(Array.isArray(base.fluxo.principal))base.fluxo.principal=base.fluxo.principal.join("\n");
+  return base;
+}
+
+
+/* ---------- ícones ---------- */
+const I={
+  trash:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg>',
+  up:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M6 11l6-6 6 6"/></svg>',
+  down:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M6 13l6 6 6-6"/></svg>',
+  bulb:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.7.7 1 1.5 1 2.5h6c0-1 .3-1.8 1-2.5A6 6 0 0 0 12 3z"/></svg>',
+  ok:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg>',
+  warn:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M12 6v8M12 18h.01"/></svg>',
+  bad:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M7 7l10 10M17 7L7 17"/></svg>',
+  chat:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8M8 12h5"/></svg>',
+  pencil:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M14 6l4 4"/></svg>',
+  cal:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>',
+  eye:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>',
+};
+
+/* ---------- etapas e textos ---------- */
+const PHASES=[{n:"Entender",d:"o problema e quem usa",s:[0,1,2]},{n:"Definir",d:"regras e caminhos",s:[3,4,5]},{n:"Detalhar",d:"dados e testes",s:[6,7,8]},{n:"Fechar",d:"limites e entrega",s:[9,10]}];
+const Q=[
+  {id:"meta",name:"Identificação",short:"Identificação",t:"Como se chama essa funcionalidade?",w:"Um nome curto que diga o que ela faz. Se o nome junta duas coisas grandes com \"e\", provavelmente são duas especificações."},
+  {id:"contexto",name:"Contexto",short:"Contexto",t:"Por que isso precisa existir?",w:"O agente de IA usa o contexto para decidir os casos que a especificação não cobre. Conte como é hoje e o que deve mudar.",no:"Melhorar o processo de cancelamento.",yes:"Reduzir o cancelamento de 5 para 1 dia útil, sem cálculo manual."},
+  {id:"atores",name:"Atores",short:"Atores",t:"Quem participa?",w:"Pessoas e sistemas que usam ou são afetados. Diga o que cada um pode e não pode fazer.",no:"Usuário: acessa o sistema.",yes:"Corretor: solicita cancelamento só de apólices da própria carteira."},
+  {id:"regras",name:"Regras de negócio",short:"Regras",t:"Quais regras o sistema precisa seguir?",w:"Uma regra por item, com números, condições e mensagens exatas. Cada uma ganha um código (RN-01, RN-02...) para ser citada depois.",no:"O sistema deve validar o valor corretamente.",yes:"Se a IS for maior que R$ 5.000.000,00, a cotação vai para análise manual."},
+  {id:"fluxo",name:"Fluxo principal",short:"Fluxo",t:"Como funciona quando tudo dá certo?",w:"Descreva o caminho feliz, um passo por linha. Alterne quem age: o usuário faz algo, o sistema responde.",no:"O usuário faz o cancelamento.",yes:"Sistema calcula e exibe o prêmio a devolver (RN-02)."},
+  {id:"alternativos",name:"Fluxos alternativos",short:"Alternativos",t:"E quando algo sai do esperado?",w:"Erros, recusas, dados faltando, sistemas fora do ar. Quando a especificação não diz nada, a IA inventa."},
+  {id:"campos",name:"Campos",short:"Campos",t:"Quais informações aparecem na tela?",w:"Para cada campo: tipo, se é obrigatório e como validar. Em listas, diga os valores ou de onde vêm."},
+  {id:"criterios",name:"Critérios de aceite",short:"Critérios",t:"Como saber que ficou pronto?",w:"Exemplos concretos no formato Dado, Quando, Então. O QA e o agente transformam cada um em teste.",no:"Então o cálculo funciona.",yes:"Então o prêmio exibido é R$ 1.000,00."},
+  {id:"nfr",name:"Cuidados técnicos",short:"Técnicos",t:"Algum cuidado que não aparece na tela?",w:"Dados pessoais, auditoria, perfis de acesso, desempenho e integração com outros sistemas."},
+  {id:"fora",name:"Escopo e dúvidas",short:"Escopo",t:"O que fica de fora e o que ainda falta decidir?",w:"O que está fora do escopo evita que a IA construa a mais. Dúvidas registradas viram pendências visíveis em vez de suposições escondidas no código."},
+  {id:"revisao",name:"Revisão",short:"Revisão",t:"Sua especificação está pronta?",w:"Veja o que ainda falta, corrija com um clique e leve o resultado para o time."}
+];
+const SUG={"rápido":"diga o tempo: em até 2 segundos","rápida":"diga o tempo: em até 2 segundos","fácil":"descreva a ação: em no máximo 3 cliques","intuitivo":"descreva o comportamento esperado","intuitiva":"descreva o comportamento esperado","adequado":"diga o valor ou critério exato","adequada":"diga o valor ou critério exato","etc":"liste todos os itens","entre outros":"liste todos os itens","e/ou":"escolha \"e\" ou \"ou\", ou separe em duas regras","talvez":"decida, ou registre como dúvida","se possível":"decida se é obrigatório, ou registre como dúvida","geralmente":"diga quando sim e quando não","normalmente":"diga quando sim e quando não","melhorar":"diga de quanto para quanto","otimizar":"diga a meta em número","em breve":"diga a data ou prazo","o mais breve":"diga a data ou prazo","aproximadamente":"diga o valor e a tolerância","vários":"diga quantos ou quais","várias":"diga quantas ou quais","alguns":"diga quantos ou quais","algumas":"diga quantas ou quais","eficiente":"diga a meta em número","robusto":"diga o que precisa suportar","flexível":"diga o que pode variar","amigável":"descreva o comportamento esperado","quando necessário":"diga em que condição","conforme necessário":"diga em que condição","de forma simples":"descreva os passos"};
+
+/* ---------- datas ---------- */
+function todayISO(){const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
+function toISO(v){v=String(v||"").trim();let m=v.match(/^(\d{4})-(\d{2})-(\d{2})/);if(m)return `${m[1]}-${m[2]}-${m[3]}`;m=v.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})$/);if(m)return `${m[3]}-${m[2].padStart(2,"0")}-${m[1].padStart(2,"0")}`;return ""}
+function brDate(v){const i=toISO(v);if(!i)return String(v||"");const[a,m,d]=i.split("-");return `${d}/${m}/${a}`}
+
+/* ---------- estado ---------- */
+let S=load();let step=0;let view="home";let hadDraft=!!S;
+if(!S)S=EMPTY();
+if(!toISO(S.meta.data))S.meta.data=todayISO();else S.meta.data=toISO(S.meta.data);
+let reviewNotes="";
+function load(){try{const v=localStorage.getItem("spec-ai-draft");return v?Object.assign(EMPTY(),JSON.parse(v)):null}catch(e){return null}}
+let saveT;function save(){clearTimeout(saveT);saveT=setTimeout(()=>{try{localStorage.setItem("spec-ai-draft",JSON.stringify(S));const h=new Date();$("#saved-txt").textContent="Salvo às "+String(h.getHours()).padStart(2,"0")+":"+String(h.getMinutes()).padStart(2,"0");$("#saved").hidden=false}catch(e){}},400)}
+function isEmpty(){const e=EMPTY();return !S.meta.titulo&&!S.contexto.objetivo&&!S.regras.length&&!S.criterios.length&&JSON.stringify(S.atores)===JSON.stringify(e.atores)}
+
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const pad=n=>String(n).padStart(2,"0");
+function toast(m){const t=$("#toast");t.textContent=m;t.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>t.hidden=true,2600)}
+async function copy(txt,msg){
+  try{await navigator.clipboard.writeText(txt);toast(msg)}
+  catch(e){const ta=document.createElement("textarea");ta.value=txt;ta.style.position="fixed";ta.style.opacity="0";document.body.appendChild(ta);ta.select();try{document.execCommand("copy");toast(msg)}catch(_){toast("Não foi possível copiar. Selecione o texto no documento e copie.")}ta.remove()}
+}
+function get(p){return p.split(".").reduce((o,k)=>o?.[k],S)??""}
+function set(p,v){const ks=p.split(".");let o=S;ks.slice(0,-1).forEach(k=>o=o[k]);o[ks.at(-1)]=v}
+
+/* ---------- status por etapa ---------- */
+function stepStatus(id){
+  const f=v=>String(v||"").trim().length>0;
+  switch(id){
+    case"meta":return f(S.meta.titulo)&&f(S.meta.sistema)?2:f(S.meta.titulo)?1:0;
+    case"contexto":{const n=["problema","objetivo","beneficio"].filter(k=>f(S.contexto[k])).length;return n===3?2:n?1:0}
+    case"atores":return S.atores.some(a=>f(a.nome))?2:0;
+    case"regras":return S.regras.some(r=>f(r.texto))?2:0;
+    case"fluxo":return f(S.fluxo.principal)&&f(S.fluxo.gatilho)?2:f(S.fluxo.principal)?1:0;
+    case"alternativos":return S.alternativos.length?2:0;
+    case"campos":return S.campos.length?(S.campos.every(c=>c.tipo&&c.obrigatorio)?2:1):0;
+    case"criterios":return S.criterios.length?(S.criterios.every(c=>f(c.dado)&&f(c.quando)&&f(c.entao))?2:1):0;
+    case"nfr":return (S.nfr.lgpd||S.nfr.auditoria||S.nfr.perfis||f(S.nfr.desempenho)||S.integracoes.length)?2:0;
+    case"fora":return S.fora.length||S.duvidas.length?2:0;
+    case"revisao":return score()>=90?2:score()>0?1:0;
+  }
+}
+
+/* ---------- trilha ---------- */
+function renderTrack(){
+  const tr=$("#track");tr.hidden=view!=="form";if(tr.hidden)return;
+  $("#track-in").innerHTML=`<div class="track-grid">${PHASES.map(ph=>{
+    const cur=ph.s.includes(step);
+    return `<div class="phase ${cur?"cur":""}"><div class="phase-name">${ph.n}</div><div class="pills">${ph.s.map(i=>{const st=stepStatus(Q[i].id);const cls=st===2?"done":st===1?"part":"";return `<button class="pill ${cls} ${i===step?"cur":""}" data-go="${i}" title="${esc(Q[i].name)}" ${i===step?'aria-current="step"':""}><span class="st">${st===2?I.ok:i+1}</span><span class="nm">${esc(Q[i].short)}</span></button>`}).join("")}</div></div>`;
+  }).join("")}</div>`;
+  const c=$("#track-in .pill.cur");if(c){const box=$("#track-in");const l=c.offsetLeft-box.clientWidth/2+c.clientWidth/2;box.scrollLeft=Math.max(0,l)}
+}
+
+/* ---------- componentes de formulário ---------- */
+function vagueHTML(txt){
+  const a=findAmbig(txt);
+  return a.map(w=>`<span class="vchip"><b>"${esc(w)}"</b> é vago: ${esc(SUG[w]||"troque por algo mensurável")}</span>`).join("");
+}
+function fieldHTML(path,label,o={}){
+  const id="f-"+path.replace(/\./g,"-");const v=get(path);
+  const ctl=o.ta?`<textarea id="${id}" data-path="${path}" rows="${o.rows||3}" placeholder="${esc(o.p||"")}">${esc(v)}</textarea>`:`<input type="text" id="${id}" data-path="${path}" value="${esc(v)}" placeholder="${esc(o.p||"")}">`;
+  return `<div class="field ${o.cls||""}"><label for="${id}">${label}</label>${o.help?`<span class="help" id="${id}-h">${o.help}</span>`:""}${ctl}${o.noVague?"":`<div class="vague" data-vague="${id}">${vagueHTML(v)}</div>`}</div>`;
+}
+function listCtl(name,i,f,it){
+  const id=`l-${name}-${i}-${f.k}`;const v=it[f.k]??"";
+  if(f.sel)return `<select id="${id}" data-list="${name}" data-i="${i}" data-k="${f.k}">${f.sel.map(o=>`<option ${o===v?"selected":""} value="${esc(o)}">${o||"Escolha"}</option>`).join("")}</select>`;
+  if(f.ta)return `<textarea id="${id}" rows="2" data-list="${name}" data-i="${i}" data-k="${f.k}" placeholder="${esc(f.p||"")}">${esc(v)}</textarea>`;
+  return `<input type="text" id="${id}" data-list="${name}" data-i="${i}" data-k="${f.k}" value="${esc(v)}" placeholder="${esc(f.p||"")}">`;
+}
+function itemTools(name,i,len){
+  return `<button class="icon-btn" data-up="${name}" data-i="${i}" ${i===0?"disabled":""} aria-label="Mover para cima">${I.up}</button><button class="icon-btn" data-down="${name}" data-i="${i}" ${i===len-1?"disabled":""} aria-label="Mover para baixo">${I.down}</button><button class="icon-btn del" data-del="${name}" data-i="${i}" aria-label="Remover">${I.trash}</button>`;
+}
+const EMPTY_TXT={atores:"Nenhum participante ainda.",regras:"Nenhuma regra ainda. Comece pela mais importante.",alternativos:"Nenhum desvio descrito. Pense no que pode dar errado.",campos:"Nenhum campo listado. Se não houver tela, pode seguir.",criterios:"Nenhum critério ainda. Um exemplo concreto já ajuda muito.",integracoes:"Nenhuma integração.",fora:"Nada listado como fora do escopo.",duvidas:"Nenhuma dúvida registrada."};
+function listHTML(name,opts={}){
+  const L=LISTS[name];const arr=S[name];
+  const items=arr.map((it,i)=>{
+    const tag=L.id?`${L.id}-${pad(i+1)}`:`${L.label} ${i+1}`;
+    let body;
+    if(name==="criterios"){
+      body=`<div class="grid2"><div class="field"><label for="l-criterios-${i}-titulo">Nome do cenário</label>${listCtl(name,i,L.fields[0],it)}</div><div class="field"><label for="l-criterios-${i}-regras">Regras que ele testa</label>${listCtl(name,i,L.fields[1],it)}</div></div>
+      <div class="gherkin"><label class="gk" for="l-criterios-${i}-dado">Dado que</label>${listCtl(name,i,{k:"dado",ta:1,p:"uma apólice ativa com prêmio líquido de R$ 3.650,00"},it)}
+      <label class="gk" for="l-criterios-${i}-quando">Quando</label>${listCtl(name,i,{k:"quando",ta:1,p:"o corretor clica em \"Calcular\""},it)}
+      <label class="gk" for="l-criterios-${i}-entao">Então</label>${listCtl(name,i,{k:"entao",ta:1,p:"o sistema exibe prêmio a devolver de R$ 1.000,00"},it)}</div>`;
+    }else if(name==="regras"||name==="fora"){
+      body=listCtl(name,i,{...L.fields[0],ta:1},it);
+    }else{
+      body=`<div class="grid2">${L.fields.map(f=>`<div class="field" style="${f.full||f.ta?"grid-column:1/-1":""}"><label for="l-${name}-${i}-${f.k}">${f.l}</label>${listCtl(name,i,f,it)}</div>`).join("")}</div>`;
+    }
+    return `<div class="item"><div class="item-head"><span class="code">${tag}</span><span class="grow"></span>${itemTools(name,i,arr.length)}</div>${body}<div class="vague" data-vague-item="${name}-${i}">${vagueHTML(Object.values(it).join(" "))}</div></div>`;
+  }).join("");
+  const ex=EXAMPLE()[name];
+  return `<div class="items">${items||`<div class="empty"><span>${EMPTY_TXT[name]||"Nada ainda."}</span></div>`}</div>
+  <div class="add-row"><button class="btn" data-add="${name}">+ ${L.add}</button>${ex&&ex.length&&!opts.noEx?`<button class="btn quiet" data-ex="${name}">Inserir um exemplo</button>`:""}</div>`;
+}
+function ideaHTML(q){
+  if(!q.no)return "";
+  return `<details class="idea"><summary>${I.bulb} Ver um exemplo de como escrever</summary><div class="idea-in"><div class="pair"><span class="k no">Evite</span><span>${esc(q.no)}</span><span class="k yes">Prefira</span><span>${esc(q.yes)}</span></div></div></details>`;
+}
+function flowHTML(){
+  const lines=String(S.fluxo.principal||"").split("\n");
+  const arr=lines.length===1&&!lines[0]?[]:lines;
+  const rows=arr.map((l,i)=>`<div class="fstep"><span class="n">${i+1}</span><input type="text" id="fp-${i}" data-flow="${i}" value="${esc(l)}" placeholder="${i%2?"Sistema valida e exibe...":"Usuário informa..."}" aria-label="Passo ${i+1}"><span class="acts">${itemTools("__flow",i,arr.length)}</span></div>`).join("");
+  return `<div class="field"><span class="flabel">Passos</span><span class="help">Um passo por linha. Aperte <kbd>Enter</kbd> para criar o próximo.</span></div><div class="flow">${rows||`<div class="empty"><span>Nenhum passo ainda.</span></div>`}</div><div class="add-row"><button class="btn" data-addflow>+ Adicionar passo</button></div>`;
+}
+
+/* ---------- tela: formulário ---------- */
+function renderForm(){
+  const q=Q[step];let body="";
+  switch(q.id){
+    case"meta":body=`${fieldHTML("meta.titulo","Nome da funcionalidade",{p:"Ex.: Cancelamento de apólice a pedido do segurado",help:"Aparece no topo do documento."})}
+      <div class="grid2">${fieldHTML("meta.sistema","Sistema",{p:"Ex.: Portal do Corretor",noVague:1})}${fieldHTML("meta.modulo","Módulo",{p:"Ex.: Emissão / Endossos",noVague:1})}</div>
+      <div class="grid2">${fieldHTML("meta.autor","Quem escreve",{p:"Seu nome",noVague:1})}${fieldHTML("meta.versao","Versão",{noVague:1})}<div class="field"><label for="f-meta-data">Data</label><div class="date-wrap"><input type="text" id="f-meta-data" data-date inputmode="numeric" maxlength="10" placeholder="dd/mm/aaaa" value="${esc(brDate(S.meta.data||todayISO()))}" aria-describedby="f-meta-data-h"><button type="button" class="date-btn" id="date-pick" aria-label="Escolher no calendário">${I.cal}</button><input type="date" id="date-native" class="date-native" tabindex="-1" aria-hidden="true" value="${esc(toISO(S.meta.data)||todayISO())}"></div><span class="help" id="f-meta-data-h">Hoje, por padrão. Digite ou escolha no calendário.</span></div></div>`;break;
+    case"contexto":body=`${ideaHTML(q)}${fieldHTML("contexto.problema","Como é hoje?",{ta:1,p:"O que acontece hoje e qual o problema disso"})}${fieldHTML("contexto.objetivo","O que deve passar a acontecer?",{ta:1,p:"O que a funcionalidade faz, em uma ou duas frases"})}${fieldHTML("contexto.beneficio","Como vamos saber que deu certo?",{ta:1,rows:2,p:"Um número ou prazo: reduzir de 5 para 1 dia útil",help:"Prefira algo que dá para medir."})}${fieldHTML("contexto.usuarios","Quem usa no dia a dia?",{ta:1,rows:2,p:"Corretores, analistas da operação..."})}`;break;
+    case"fluxo":body=`${ideaHTML(q)}${fieldHTML("fluxo.gatilho","O que dá início?",{p:"Ex.: Corretor clica em \"Solicitar cancelamento\""})}${fieldHTML("fluxo.pre","O que precisa ser verdade antes?",{p:"Ex.: Corretor autenticado e apólice ativa"})}${flowHTML()}${fieldHTML("fluxo.pos","Como fica tudo no final?",{ta:1,rows:2,p:"O que ficou gravado, qual status, quem foi avisado"})}`;break;
+    case"nfr":body=`<label class="toggle"><input type="checkbox" id="t-lgpd" data-path="nfr.lgpd" ${S.nfr.lgpd?"checked":""}><span><b>Trata dados pessoais (LGPD)</b><span>CPF, dados bancários, endereço, saúde.</span></span></label>
+      ${S.nfr.lgpd?fieldHTML("nfr.lgpdDetalhe","Como esses dados devem ser tratados?",{p:"Quais dados, mascaramento, quem pode ver, por quanto tempo"}):""}
+      <label class="toggle"><input type="checkbox" id="t-aud" data-path="nfr.auditoria" ${S.nfr.auditoria?"checked":""}><span><b>Registrar quem fez o quê</b><span>Usuário, data, hora e valores antes e depois.</span></span></label>
+      <label class="toggle"><input type="checkbox" id="t-perf" data-path="nfr.perfis" ${S.nfr.perfis?"checked":""}><span><b>Depende do perfil de acesso</b><span>Usa as permissões definidas em Atores.</span></span></label>
+      ${fieldHTML("nfr.desempenho","Tempo de resposta esperado",{p:"Ex.: resposta em até 2 segundos"})}
+      ${fieldHTML("nfr.outros","Outros cuidados",{ta:1,rows:2,p:"Normas SUSEP, acessibilidade, compatibilidade, logs"})}
+      <h3 style="font-size:1.15rem;margin-top:8px">Conversa com outros sistemas</h3>${listHTML("integracoes")}`;break;
+    case"fora":body=`<h3 style="font-size:1.15rem">Fica fora desta entrega</h3>${listHTML("fora")}<h3 style="font-size:1.15rem;margin-top:10px">Ainda falta decidir</h3>${listHTML("duvidas")}`;break;
+    case"revisao":body=reviewHTML();break;
+    default:body=ideaHTML(q)+listHTML(q.id);
+  }
+  const ph=PHASES.find(p=>p.s.includes(step));
+  $("#view").innerHTML=`<div class="main"><section class="work" aria-labelledby="q-title">
+    <p class="q-step">Etapa ${step+1} de ${Q.length}, ${ph.n.toLowerCase()}</p>
+    <h1 class="q-title" id="q-title">${q.t}</h1><p class="q-why">${q.w}</p>
+    <div class="q-body">${body}</div>
+    <div class="nav">${step>0?`<button class="btn" id="prev">Voltar</button>`:"<span></span>"}<span class="hint">Tudo é salvo automaticamente. <kbd>Ctrl</kbd> + <kbd>Enter</kbd> avança.</span>${step<Q.length-1?`<button class="btn primary" id="next">Continuar para ${esc(Q[step+1].name.toLowerCase())}</button>`:""}</div>
+  </section>
+  <aside class="doc-panel" id="doc-panel" aria-label="Prévia do documento"><div class="doc-head"><h3>Documento</h3><span class="meter"><span class="ring" id="ring"></span><span id="meter-txt">0%</span></span><button class="btn small" id="print-doc">Imprimir</button><button class="btn small" id="copy-md">Copiar</button><button class="icon-btn" id="close-doc" aria-label="Fechar documento">${I.bad}</button></div><div class="doc" id="doc"></div></aside></div>`;
+  renderTrack();renderPreview(true);
+}
+
+/* ---------- revisão ---------- */
+function reviewHTML(){
+  const c=checks();const sc=score();
+  const bad=c.filter(x=>x.lvl==="bad").length,warn=c.filter(x=>x.lvl==="warn").length;
+  const head=bad?`Faltam ${bad} ${bad>1?"itens essenciais":"item essencial"}`:warn?"Quase lá":"Pronta para o time";
+  const sub=bad?"Resolva os itens marcados em vermelho antes de enviar.":warn?`${warn} ${warn>1?"pontos merecem":"ponto merece"} atenção, mas já dá para enviar.`:"Nenhuma pendência encontrada.";
+  return `<div class="score"><div class="big-ring" style="--p:${sc}"><span>${sc}%</span></div><div><h2>${head}</h2><p>${sub}</p></div></div>
+  <ul class="checks">${c.map(x=>`<li class="li-${x.lvl}"><span class="st">${x.lvl==="ok"?I.ok:x.lvl==="warn"?I.warn:I.bad}</span><span>${esc(x.msg)}</span>${x.go!=null&&x.lvl!=="ok"?`<button class="btn small" data-go="${x.go}">Corrigir</button>`:"<span></span>"}</li>`).join("")}</ul>
+  <h3 style="font-size:1.2rem;margin-top:10px">Levar para o time</h3>
+  <div class="exports">
+    <button class="export primary" id="ex-prompt"><b>Copiar prompt para o agente</b><span>Instruções para o agente de desenvolvimento seguidas da especificação.</span></button>
+    <button class="export" id="ex-print"><b>Imprimir ou salvar em PDF</b><span>Abre a impressão com o documento no padrão da empresa. Escolha "Salvar como PDF".</span></button>
+    <button class="export" id="ex-html"><b>Baixar documento</b><span>Arquivo .html no padrão visual da empresa, para anexar ou imprimir.</span></button>
+    <button class="export" id="ex-md"><b>Baixar em Markdown</b><span>Arquivo .md para o repositório ou o Azure DevOps.</span></button>
+  </div>
+  <details class="idea"><summary>${I.chat} Pedir uma segunda opinião ao Copilot</summary><div class="idea-in">
+    <p>O Copilot lê a especificação como quem vai programar e aponta ambiguidades, conflitos e cenários faltando.</p>
+    <div class="add-row"><button class="btn" id="r-cp-review">Copiar pedido de revisão</button></div>
+    <div class="field"><label for="r-cp-resp">Resposta do Copilot</label><span class="help">Cole aqui para consultar enquanto corrige. Fica só nesta sessão.</span><textarea id="r-cp-resp" rows="6">${esc(reviewNotes)}</textarea></div>
+  </div></details>`;
+}
+
+/* ---------- tela: início ---------- */
+function renderHome(){
+  const has=!isEmpty();
+  $("#view").innerHTML=`<section class="welcome">
+    <h1>O que você vai especificar hoje?</h1>
+    <p class="lead">Este assistente faz as perguntas certas, uma de cada vez, e monta uma especificação que o agente de IA consegue seguir sem adivinhar.</p>
+    ${has?`<div class="resume"><p>Você tem um rascunho em andamento: <b>${esc(S.meta.titulo||"sem título")}</b>, ${score()}% completo.</p><button class="btn primary" id="resume">Continuar rascunho</button><button class="btn quiet" id="discard">Descartar</button></div><div id="discard-box"></div>`:""}
+    <div class="paths">
+      <button class="path main-path" data-start="copilot"><span class="rec">Mais rápido</span><span class="pic">${I.chat}</span><h2>Tenho um pedido por escrito</h2><p>Cole o e-mail ou a ata. O Copilot organiza e você só revisa.</p><span class="go">Começar com o Copilot</span></button>
+      <button class="path" data-start="blank"><span class="pic">${I.pencil}</span><h2>Quero montar do zero</h2><p>11 perguntas curtas, com dicas e exemplos em cada etapa.</p><span class="go">Responder as perguntas</span></button>
+      <button class="path" data-start="example"><span class="pic">${I.eye}</span><h2>Quero ver um exemplo</h2><p>Abre uma especificação completa de cancelamento de apólice.</p><span class="go">Abrir o exemplo</span></button>
+    </div>
+    <div class="how"><div><b>Uma pergunta por vez</b>Cada etapa explica por que ela importa e mostra como escrever.</div><div><b>Avisos enquanto você digita</b>Palavras vagas como "rápido" ou "etc" são sinalizadas com sugestão.</div><div><b>Documento ao vivo</b>O documento final vai se formando ao lado, no padrão da empresa.</div><div><b>Salvo no seu computador</b>Nada sai daqui. Você pode fechar e continuar depois.</div></div>
+  </section>`;
+  renderTrack();
+}
+
+/* ---------- tela: Copilot ---------- */
+let cpRaw="",cpResp="";
+function renderCopilot(){
+  const d1=!!cpRaw.trim();
+  $("#view").innerHTML=`<section class="cp">
+    <p class="q-step">Começar com o Copilot</p>
+    <h1 class="q-title">Transforme o pedido em especificação</h1>
+    <p class="q-why">O Copilot organiza o texto no formato do assistente. Depois você revisa etapa por etapa.</p>
+    <div class="cp-steps">
+      <div class="cp-step ${d1?"done":""}" id="cps1"><span class="cp-num">1</span><div><h2>Cole o pedido como ele chegou</h2><p class="q-why">E-mail, ata de reunião, mensagem. Não precisa arrumar.</p><div class="box"><label class="sr" for="cp-raw">Pedido original</label><textarea id="cp-raw" placeholder="Ex.: O corretor precisa conseguir cancelar a apólice pelo portal quando o segurado pedir. Tem que calcular a devolução do prêmio e avisar o financeiro...">${esc(cpRaw)}</textarea></div></div></div>
+      <div class="cp-step" id="cps2"><span class="cp-num">2</span><div><h2>Leve ao Copilot</h2><p class="q-why">Copie o pedido já com as instruções, abra o Copilot, cole e envie.</p><div class="box"><div class="add-row"><button class="btn primary" id="cp-copy">Copiar para o Copilot</button></div><div class="msg" id="cp-msg1"></div></div></div></div>
+      <div class="cp-step" id="cps3"><span class="cp-num">3</span><div><h2>Traga a resposta de volta</h2><p class="q-why">Cole a resposta inteira. O assistente encontra a parte que importa, mesmo com texto em volta.</p><div class="box"><label class="sr" for="cp-resp">Resposta do Copilot</label><textarea id="cp-resp" placeholder="Cole aqui a resposta do Copilot">${esc(cpResp)}</textarea>
+        <div class="add-row"><button class="btn primary" id="cp-import">Preencher a especificação</button>${!isEmpty()?`<button class="btn" id="cp-merge">Juntar ao rascunho atual</button>`:""}</div><div class="msg" id="cp-msg2"></div></div></div></div>
+    </div></section>`;
+  renderTrack();
+}
+
+/* ---------- prévia ---------- */
+let prevT;
+function renderPreview(now){
+  clearTimeout(prevT);
+  const run=()=>{
+    const d=$("#doc");if(!d)return;
+    d.innerHTML=mdToHtml(md(),false);
+    const sc=score();const r=$("#ring");if(r)r.style.setProperty("--p",sc);const m=$("#meter-txt");if(m)m.textContent=sc+"%";
+    renderTrack();
+  };
+  now?run():prevT=setTimeout(run,150);
+}
+
+/* ---------- navegação ---------- */
+function go(v,s){
+  view=v;if(s!=null)step=s;
+  document.body.classList.remove("doc-open");
+  if(v==="home")renderHome();else if(v==="copilot")renderCopilot();else renderForm();
+  $("#go-copilot").classList.toggle("on",v==="copilot");$("#go-home").classList.toggle("on",v==="home");
+  $("#toggle-doc").hidden=v!=="form";
+  window.scrollTo({top:0,behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"});
+  const h=$("#view h1");if(h&&v==="form"){h.setAttribute("tabindex","-1");h.focus({preventScroll:true})}
+}
+function focusLast(sel){const els=$("#view").querySelectorAll(sel);els[els.length-1]?.focus()}
+
+/* ---------- eventos ---------- */
+document.addEventListener("input",e=>{
+  const t=e.target;
+  if(t.id==="cp-raw"){cpRaw=t.value;$("#cps1")?.classList.toggle("done",!!cpRaw.trim());return}
+  if(t.id==="cp-resp"){cpResp=t.value;return}
+  if(t.id==="r-cp-resp"){reviewNotes=t.value;return}
+  if(t.hasAttribute&&t.hasAttribute("data-date")){
+    const dg=t.value.replace(/\D/g,"").slice(0,8);let v=dg;if(dg.length>4)v=dg.slice(0,2)+"/"+dg.slice(2,4)+"/"+dg.slice(4);else if(dg.length>2)v=dg.slice(0,2)+"/"+dg.slice(2);
+    t.value=v;
+    if(dg.length===8){const iso=toISO(v);const d=new Date(iso+"T12:00:00");if(iso&&!isNaN(d)&&d.getDate()===+dg.slice(0,2)){S.meta.data=iso;$("#date-native").value=iso;t.setCustomValidity("");save();renderPreview()}else t.setCustomValidity("Data inválida")}
+    return}
+  if(t.id==="date-native"){if(t.value){S.meta.data=t.value;$("#f-meta-data").value=brDate(t.value);save();renderPreview()}return}
+  if(t.dataset.path&&t.type!=="checkbox"){set(t.dataset.path,t.value);const v=$(`[data-vague="${t.id}"]`);if(v)v.innerHTML=vagueHTML(t.value)}
+  else if(t.dataset.list){const it=S[t.dataset.list][+t.dataset.i];it[t.dataset.k]=t.value;const v=$(`[data-vague-item="${t.dataset.list}-${t.dataset.i}"]`);if(v)v.innerHTML=vagueHTML(Object.values(it).join(" "))}
+  else if(t.dataset.flow!=null){const a=String(S.fluxo.principal||"").split("\n");a[+t.dataset.flow]=t.value;S.fluxo.principal=a.join("\n")}
+  else return;
+  save();renderPreview();
+});
+document.addEventListener("change",e=>{const t=e.target;if(t.type==="checkbox"&&t.dataset.path){set(t.dataset.path,t.checked);save();if(t.dataset.path==="nfr.lgpd"){renderForm();$("#t-lgpd")?.focus()}else renderPreview()}});
+document.addEventListener("keydown",e=>{
+  if((e.ctrlKey||e.metaKey)&&e.key==="Enter"&&view==="form"&&step<Q.length-1){e.preventDefault();go("form",step+1);return}
+  const t=e.target;
+  if(t.dataset&&t.dataset.flow!=null&&e.key==="Enter"){e.preventDefault();const i=+t.dataset.flow;const a=String(S.fluxo.principal||"").split("\n");a.splice(i+1,0,"");S.fluxo.principal=a.join("\n");save();renderForm();$("#fp-"+(i+1))?.focus()}
+  if(t.dataset&&t.dataset.flow!=null&&e.key==="Backspace"&&!t.value){const i=+t.dataset.flow;const a=String(S.fluxo.principal||"").split("\n");if(a.length>1){e.preventDefault();a.splice(i,1);S.fluxo.principal=a.join("\n");save();renderForm();const p=$("#fp-"+Math.max(0,i-1));if(p){p.focus();p.setSelectionRange(p.value.length,p.value.length)}}}
+});
+function moveIn(arr,i,d){const j=i+d;if(j<0||j>=arr.length)return;[arr[i],arr[j]]=[arr[j],arr[i]]}
+document.addEventListener("click",e=>{
+  const b=e.target.closest("button");if(!b)return;
+  if(b.dataset.go!=null){go("form",+b.dataset.go);return}
+  if(b.dataset.start){const s=b.dataset.start;
+    if(s==="copilot")go("copilot");
+    if(s==="blank"){if(!isEmpty()&&!b.dataset.sure){toast("Use \"Descartar\" no rascunho atual antes de começar do zero.");return}S=EMPTY();S.meta.data=todayISO();save();go("form",0)}
+    if(s==="example"){if(!isEmpty()){toast("Para ver o exemplo, descarte o rascunho atual primeiro.");return}S=EXAMPLE();S.meta.data=todayISO();save();go("form",0);toast("Exemplo aberto. Quando quiser, volte ao início e descarte.")}
+    return}
+  const flowArr=()=>String(S.fluxo.principal||"").split("\n");
+  if(b.dataset.add){const L=LISTS[b.dataset.add];const o={};L.fields.forEach(f=>o[f.k]="");S[b.dataset.add].push(o);save();renderForm();const items=$("#view").querySelectorAll(".item");items[items.length-1]?.querySelector("input,textarea,select")?.focus();return}
+  if(b.dataset.ex){const ex=EXAMPLE()[b.dataset.ex];const used=S[b.dataset.ex].length;S[b.dataset.ex].push({...ex[used%ex.length]});save();renderForm();toast("Exemplo inserido. Ajuste para o seu caso.");return}
+  if(b.dataset.del){if(b.dataset.del==="__flow"){const a=flowArr();a.splice(+b.dataset.i,1);S.fluxo.principal=a.join("\n")}else S[b.dataset.del].splice(+b.dataset.i,1);save();renderForm();toast("Removido");return}
+  if(b.dataset.up||b.dataset.down){const n=b.dataset.up||b.dataset.down,d=b.dataset.up?-1:1,i=+b.dataset.i;
+    if(n==="__flow"){const a=flowArr();moveIn(a,i,d);S.fluxo.principal=a.join("\n")}else moveIn(S[n],i,d);save();renderForm();return}
+  if(b.hasAttribute("data-addflow")){const a=S.fluxo.principal?flowArr():[];a.push("");S.fluxo.principal=a.join("\n");save();renderForm();focusLast("[data-flow]");return}
+  switch(b.id){
+    case"date-pick":{const n=$("#date-native");try{n.showPicker()}catch(_){n.style.pointerEvents="auto";n.focus();n.click();n.style.pointerEvents=""}break}
+    case"prev":go("form",step-1);break;
+    case"next":go("form",step+1);break;
+    case"go-home":go("home");break;
+    case"go-copilot":go("copilot");break;
+    case"resume":go("form",0);break;
+    case"discard":$("#discard-box").innerHTML=`<div class="confirm" style="margin-top:12px">Apagar o rascunho "${esc(S.meta.titulo||"sem título")}"? Isso não pode ser desfeito. <button class="btn small" id="discard-yes">Apagar rascunho</button><button class="btn small quiet" id="discard-no">Manter</button></div>`;break;
+    case"discard-yes":S=EMPTY();save();go("home");toast("Rascunho apagado");break;
+    case"discard-no":$("#discard-box").innerHTML="";break;
+    case"toggle-doc":{const wide=matchMedia("(min-width:1181px)").matches;
+      if(wide){const off=document.body.classList.toggle("no-doc");b.setAttribute("aria-pressed",String(!off));}
+      else{document.body.classList.remove("no-doc");const open=document.body.classList.toggle("doc-open");b.setAttribute("aria-pressed",String(open))}break}
+    case"close-doc":if(matchMedia("(min-width:1181px)").matches){document.body.classList.add("no-doc");$("#toggle-doc").setAttribute("aria-pressed","false")}else document.body.classList.remove("doc-open");break;
+    case"copy-md":copy(md(),"Documento copiado");break;
+    case"ex-prompt":copy(agentPrompt(),"Prompt copiado. Cole no agente de desenvolvimento.");break;
+    case"ex-html":download("html");break;
+    case"ex-md":download("md");break;
+    case"ex-print":case"print-doc":printSpec();break;
+    case"r-cp-review":{const p=reviewPrompt();copy(p,p.length>14000?"Copiado. Especificação longa: o Copilot pode cortar.":"Pedido de revisão copiado. Cole no Copilot.");break}
+    case"cp-copy":{if(!cpRaw.trim()){cpMsg("#cp-msg1","Cole o pedido no passo 1 primeiro.","bad");$("#cp-raw").focus();return}
+      const p=transformPrompt(cpRaw.trim());copy(p,"Copiado. Agora cole no Copilot.");$("#cps2").classList.add("done");
+      cpMsg("#cp-msg1",p.length>14000?"O texto ficou longo e o Copilot pode cortar. Se isso acontecer, divida o pedido em partes e use \"Juntar ao rascunho atual\".":"Copiado. Abra o Copilot, cole com Ctrl + V e envie.",p.length>14000?"warn":"ok");break}
+    case"cp-import":cpImport(false);break;
+    case"cp-merge":cpImport(true);break;
+  }
+});
+function cpMsg(id,txt,cls){const el=$(id);if(!el)return;el.textContent=txt;el.className="msg "+(cls||"")}
+function cpImport(merge){
+  const txt=cpResp.trim();
+  if(!txt){cpMsg("#cp-msg2","Cole a resposta do Copilot primeiro.","bad");$("#cp-resp").focus();return}
+  let data;
+  try{data=normalize(extractJson(txt))}
+  catch(e){cpMsg("#cp-msg2","Não foi possível ler a resposta. Peça ao Copilot: \"Reenvie somente o bloco JSON completo\" e cole de novo.","bad");return}
+  if(merge){for(const k in data){if(Array.isArray(data[k]))S[k]=S[k].concat(data[k]);else if(typeof data[k]==="object"){for(const kk in data[k]){if(!S[k][kk]&&data[k][kk])S[k][kk]=data[k][kk]}}}}
+  else S=data;
+  S.meta.data=toISO(S.meta.data)||todayISO();
+  save();cpResp="";cpRaw="";
+  go("form",0);
+  toast(`Pronto: ${data.regras.length} regras, ${data.criterios.length} critérios e ${data.duvidas.length} dúvidas. Revise cada etapa.`);
+}
+
+/* ---------- impressão / PDF ---------- */
+function printSpec(){
+  if(IN_VIEWER){toast("A impressão não funciona nesta visualização. Use o arquivo .html no seu computador.");return}
+  const old=document.getElementById("print-frame");if(old)old.remove();
+  const f=document.createElement("iframe");f.id="print-frame";f.setAttribute("aria-hidden","true");
+  f.style.cssText="position:fixed;right:0;bottom:0;width:0;height:0;border:0;visibility:hidden";
+  document.body.appendChild(f);
+  const doc=f.contentWindow.document;doc.open();doc.write(specHtml());doc.close();
+  const go=()=>{try{const prevTitle=document.title;document.title=fileBase();f.contentWindow.focus();f.contentWindow.print();document.title=prevTitle}catch(e){toast("Não foi possível abrir a impressão. Baixe o documento e imprima pelo navegador.")}};
+  const ready=f.contentWindow.document.fonts?f.contentWindow.document.fonts.ready:Promise.resolve();
+  Promise.race([ready,new Promise(r=>setTimeout(r,1500))]).then(()=>setTimeout(go,150));
+  toast("Na janela de impressão, escolha \"Salvar como PDF\" para gerar o arquivo.");
+}
+document.addEventListener("keydown",e=>{if((e.ctrlKey||e.metaKey)&&(e.key==="p"||e.key==="P")){e.preventDefault();printSpec()}});
+
+/* ---------- downloads ---------- */
+let downloads=null,IN_VIEWER=false;
+
+function fileBase(){return (S.meta.titulo||"especificacao").normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[^a-z0-9]+/gi,"-").toLowerCase().replace(/^-|-$/g,"")}
+async function download(kind){
+  const name=fileBase()+(kind==="html"?".html":".md");
+  const data=kind==="html"?specHtml():md();
+  if(downloads){try{await downloads.save({filename:name,data})}catch(e){if(e?.code!=="declined")toast("Não foi possível baixar aqui. Use Copiar.")}return}
+  if(IN_VIEWER){toast("O download não funciona nesta visualização. Use Copiar.");return}
+  const url=URL.createObjectURL(new Blob([data],{type:kind==="html"?"text/html;charset=utf-8":"text/markdown;charset=utf-8"}));
+  const a=document.createElement("a");a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),2000);toast("Arquivo baixado: "+name);
+}
+
+document.documentElement.lang="pt-BR";
+go("home");
+</script>
+
+</body>
+</html>
